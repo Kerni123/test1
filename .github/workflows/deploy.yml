@@ -1,0 +1,23 @@
+name: Auto-Encrypt-Deploy
+on:
+  push:
+    branches: [ main ]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+      - name: Install Staticrypt
+        run: npm install -g staticrypt
+      - name: Encrypt
+        run: |
+          # Verschlüsselt src/index.html mit deinem MASTER_PW
+          staticrypt src/index.html -p "${{ secrets.MASTER_PW }}" --shorten -o index.html
+      - name: Deploy
+        uses: peaceiris/actions-gh-pages@v3
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: .
+          publish_files: index.html,src/admin.html,src/geheim.html
