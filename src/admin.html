@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Admin - Auto-Save</title>
+    <style>
+        body { font-family: sans-serif; text-align: center; padding-top: 50px; background: #f0f2f5; }
+        .card { background: white; padding: 30px; border-radius: 12px; display: inline-block; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        button { background: #007bff; color: white; border: none; padding: 15px; border-radius: 6px; cursor: pointer; width: 100%; font-weight: bold; }
+        .res { background: #e9ecef; border: 2px dashed #ccc; padding: 15px; margin-top: 20px; cursor: pointer; display: none; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h1>Admin Bereich</h1>
+        <input type="password" id="token" placeholder="GitHub Token hier einfügen" style="width:100%; padding:10px; margin-bottom:10px;">
+        <button onclick="autoSave()">Passwort generieren & Speichern</button>
+        <div id="resArea" class="res" onclick="copyPW()">
+            <p style="color:green; margin:0;">Passwort generiert & auf GitHub gespeichert!</p>
+            <p>Klicken zum Kopieren:</p>
+            <b id="pwDisplay" style="font-size: 1.5rem;"></b>
+        </div>
+        <p id="status"></p>
+    </div>
+
+    <script>
+        let currentPW = "";
+        async function autoSave() {
+            const token = document.getElementById('token').value;
+            const repo = "DEIN_GITHUB_NAME/DEIN_REPO_NAME"; // <-- ANPASSEN!
+            if(!token) return alert("Bitte Token eingeben!");
+
+            currentPW = Math.random().toString(36).substring(2, 10);
+            const url = `https://api.github.com/repos/${repo}/contents/src/index.html`;
+
+            try {
+                // 1. Datei laden
+                const res = await fetch(url, { headers: { Authorization: `token ${token}` } });
+                const data = await res.json();
+                let content = decodeURIComponent(escape(atob(data.content)));
+
+                // 2. Passwort einfügen
+                const newLine = `"${currentPW}": "geheim.html",\n                //INSERT_HERE`;
+                content = content.replace("//INSERT_HERE", newLine);
+
+                // 3. Datei speichern
+                const update = await fetch(url, {
+                    method: "PUT",
+                    headers: { Authorization: `token ${token}`, "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        message: "Automatisches Passwort-Update",
+                        content: btoa(unescape(encodeURIComponent(content))),
+                        sha: data.sha
+                    })
+                });
+
+                if(update.ok) {
+                    document.getElementById('pwDisplay').innerText = currentPW;
+                    document.getElementById('resArea').style.display = 'block';
+                } else { alert("Fehler beim Speichern!"); }
+            } catch (e) { alert("Fehler: " + e); }
+        }
+
+        function copyPW() {
+            navigator.clipboard.writeText(currentPW);
+            alert("Kopiert: " + currentPW);
+        }
+    </script>
+</body>
+</html>
